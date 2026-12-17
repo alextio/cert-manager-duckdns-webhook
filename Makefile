@@ -3,7 +3,7 @@ OS ?= $(shell $(GO) env GOOS)
 ARCH ?= $(shell $(GO) env GOARCH)
 CWD  = $(shell pwd)
 
-IMAGE_NAME := "csp33/cert-manager-duckdns-webhook"
+IMAGE_NAME := "ghcr.io/alextio/cert-manager-duckdns-webhook"
 IMAGE_TAG := "latest"
 
 OUT := $(shell pwd)/_out
