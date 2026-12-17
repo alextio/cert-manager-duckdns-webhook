@@ -107,6 +107,34 @@ func TestGetResponseBody(t *testing.T) {
 	}
 }
 
+func TestGetResponseBodyClosesBody(t *testing.T) {
+	body := &trackingBody{Reader: strings.NewReader("OK")}
+
+	_, err := GetResponseBody(&http.Response{Body: body})
+
+	assert.NoError(t, err)
+	assert.True(t, body.closed, "Expected the response body to be closed")
+}
+
+func TestGetResponseBodyLimitsSize(t *testing.T) {
+	res := &http.Response{Body: io.NopCloser(strings.NewReader(strings.Repeat("a", 10*maxResponseBodySize)))}
+
+	body, err := GetResponseBody(res)
+
+	assert.NoError(t, err)
+	assert.Len(t, body, maxResponseBodySize)
+}
+
+type trackingBody struct {
+	io.Reader
+	closed bool
+}
+
+func (b *trackingBody) Close() error {
+	b.closed = true
+	return nil
+}
+
 type errorReader struct{}
 
 func (e *errorReader) Read(p []byte) (int, error) {

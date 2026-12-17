@@ -2,6 +2,10 @@ package duckdns
 
 import (
 	"context"
+	"fmt"
+	"net/http"
+	"strings"
+
 	"github.com/cert-manager/cert-manager/pkg/acme/webhook/apis/acme/v1alpha1"
 	"github.com/csp33/cert-manager-duckdns-webhook/src/config"
 	"github.com/csp33/cert-manager-duckdns-webhook/src/helpers"
@@ -55,7 +59,7 @@ func (solver *Solver) Present(ch *v1alpha1.ChallengeRequest) error {
 		return err
 	}
 	klog.Infof("Got status %v body %v when updating TXT record with %v for %v", res.Status, body, ch.Key, ch.ResolvedFQDN)
-	return nil
+	return checkResponse(res, body)
 }
 
 func (solver *Solver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
@@ -76,6 +80,15 @@ func (solver *Solver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
 	}
 	klog.Infof("Got status %v body %v when cleaning TXT record for %v", res.Status, body, ch.ResolvedFQDN)
 
+	return checkResponse(res, body)
+}
+
+// checkResponse returns an error unless DuckDNS accepted the update. DuckDNS
+// answers a bad token or domain with HTTP 200 and the body "KO".
+func checkResponse(res *http.Response, body string) error {
+	if res.StatusCode != http.StatusOK || !strings.HasPrefix(body, "OK") {
+		return fmt.Errorf("DuckDNS rejected the update: status %q, body %q", res.Status, body)
+	}
 	return nil
 }
 
