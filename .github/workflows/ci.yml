@@ -26,12 +26,38 @@ jobs:
           go-version-file: go.mod
       - run: go build ./...
       - run: go vet ./...
-      # The conformance suite in ./src needs kubebuilder test assets and a
-      # real DuckDNS domain, so it runs locally with `make test`.
+      # The conformance suite in ./src needs a real DuckDNS domain, so it
+      # runs in the `conformance` job below, on main only.
       - run: go test -race ./src/config ./src/helpers ./src/duckdns
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
+
+  # Runs cert-manager's DNS01 conformance suite against the real DuckDNS.
+  # The token lives in the `duckdns-test` environment, which only main and
+  # v* tags may use, so pull requests (forks included) never get it. Use a
+  # DuckDNS account that holds nothing but the test domain: the token
+  # controls every domain on its account.
+  conformance:
+    name: Conformance (DuckDNS)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: duckdns-test
+    # The domain has one TXT record: two runs at once would overwrite it.
+    concurrency:
+      group: duckdns-test
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: make test
+        env:
+          DUCKDNS_TOKEN: ${{ secrets.DUCKDNS_TOKEN }}
+          DUCKDNS_DOMAIN: ${{ vars.DUCKDNS_DOMAIN }}
 
   govulncheck:
     name: govulncheck
