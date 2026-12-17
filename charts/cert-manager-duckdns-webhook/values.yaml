@@ -20,7 +20,8 @@ certManager:
   serviceAccountName: cert-manager
 
 image:
-  repository: csp33/cert-manager-duckdns-webhook
+  # Built and signed by .github/workflows/release.yml.
+  repository: ghcr.io/alextio/cert-manager-duckdns-webhook
   # Defaults to the chart's appVersion.
   tag: ""
   pullPolicy: IfNotPresent

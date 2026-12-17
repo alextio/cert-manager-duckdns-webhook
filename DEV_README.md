@@ -15,20 +15,27 @@ CI runs the same suite on every push to `main` (the `conformance` job in
 `.github/workflows/ci.yml`). It reads `DUCKDNS_TOKEN` (secret) and
 `DUCKDNS_DOMAIN` (variable) from the repo's `duckdns-test` environment.
 
-# Releasing the image
+# Releasing
 
-The image is built and published by `.github/workflows/release.yml`. Don't
-push it by hand. To release version `1.2.3`:
+The image and the chart are released separately, image first, so the chart
+never points at an image that doesn't exist yet. Don't build or push either
+by hand. To release version `1.2.3`:
 
-1. Set `appVersion: "1.2.3"` in `charts/cert-manager-duckdns-webhook/Chart.yaml`
-   (and bump the chart's `version`), so the chart deploys the new image.
-2. Tag the commit and push the tag:
+1. **Image:** tag a commit on `main` and push the tag:
     ```shell
-    git tag v1.2.3
-    git push origin v1.2.3
+    git tag -a v1.2.3 origin/main -m v1.2.3
+    git push origin refs/tags/v1.2.3
     ```
+   Wait for the `Image` workflow to pass.
+2. **Chart:** open a PR that sets `appVersion: "1.2.3"` and bumps `version`
+   in `charts/cert-manager-duckdns-webhook/Chart.yaml`. Merging it publishes
+   the chart: `.github/workflows/chart_release.yml` runs chart-releaser on
+   every push to `main`, and a new chart `version` makes it package the
+   chart, create a `cert-manager-duckdns-webhook-<version>` GitHub release,
+   and add it to the Helm repository index on the `gh-pages` branch (served
+   by GitHub Pages).
 
-The workflow builds `linux/amd64` and `linux/arm64`, runs each once, and
+The `Image` workflow builds `linux/amd64` and `linux/arm64`, runs each once, and
 pushes `ghcr.io/alextio/cert-manager-duckdns-webhook:1.2.3`. It never pushes
 `latest`. The image is signed with cosign (keyless, using the workflow's
 GitHub identity) and carries an SBOM and build provenance.
