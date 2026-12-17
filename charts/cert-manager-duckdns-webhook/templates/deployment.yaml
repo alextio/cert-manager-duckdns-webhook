@@ -21,6 +21,8 @@ spec:
         release: {{ .Release.Name }}
     spec:
       serviceAccountName: {{ include "cert-manager-duckdns-webhook.fullname" . }}
+      securityContext:
+{{ toYaml .Values.podSecurityContext | indent 8 }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -28,6 +30,9 @@ spec:
           args:
             - --tls-cert-file=/tls/tls.crt
             - --tls-private-key-file=/tls/tls.key
+            # An unprivileged port, so the webhook doesn't need root. The
+            # Service still listens on service.port.
+            - --secure-port=8443
           {{- if $.Values.logLevel }}
             - --v={{ .Values.logLevel }}
           {{- end }}
@@ -36,7 +41,7 @@ spec:
               value: {{ .Values.groupName | quote }}
           ports:
             - name: https
-              containerPort: 443
+              containerPort: 8443
               protocol: TCP
           livenessProbe:
             httpGet:
@@ -48,6 +53,8 @@ spec:
               scheme: HTTPS
               path: /healthz
               port: https
+          securityContext:
+{{ toYaml .Values.securityContext | indent 12 }}
           volumeMounts:
             - name: certs
               mountPath: /tls
