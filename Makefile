@@ -8,7 +8,11 @@ IMAGE_TAG := "latest"
 
 OUT := $(shell pwd)/_out
 
-KUBEBUILDER_VERSION=1.28.0
+# Kubernetes version of the etcd, kube-apiserver and kubectl binaries the
+# conformance suite runs against. Keep it in step with the k8s.io modules.
+ENVTEST_K8S_VERSION := 1.36.2
+SETUP_ENVTEST_VERSION := v0.25.3
+SETUP_ENVTEST = $(GO) run sigs.k8s.io/controller-runtime/tools/setup-envtest@$(SETUP_ENVTEST_VERSION)
 
 HELM_FILES := $(shell find charts/cert-manager-duckdns-webhook)
 
@@ -22,21 +26,19 @@ setup-env: check-env
 	@sed -i.bak "s/DUCKDNS_TOKEN/${DUCKDNS_TOKEN}/g" testdata/duckdns-solver/secret.yaml && rm testdata/duckdns-solver/secret.yaml.bak
 
 
-test: _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/etcd _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kube-apiserver _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kubectl setup-env
+.PHONY: test
+test: setup-env
+	ASSETS="$$($(SETUP_ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(CWD)/_test -p path)" && \
 	DUCKDNS_DOMAIN_URL=$(DUCKDNS_DOMAIN).duckdns.org \
-	TEST_ASSET_ETCD=$(CWD)/_test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/etcd \
-	TEST_ASSET_KUBE_APISERVER=$(CWD)/_test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kube-apiserver \
-	TEST_ASSET_KUBECTL=$(CWD)/_test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kubectl \
+	TEST_ASSET_ETCD="$$ASSETS/etcd" \
+	TEST_ASSET_KUBE_APISERVER="$$ASSETS/kube-apiserver" \
+	TEST_ASSET_KUBECTL="$$ASSETS/kubectl" \
 	$(GO) test -v ./src
-
-_test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH).tar.gz: | _test
-	curl -fsSL https://go.kubebuilder.io/test-tools/$(KUBEBUILDER_VERSION)/$(OS)/$(ARCH) -o $@
-
-_test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/etcd _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kube-apiserver _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kubectl: _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH).tar.gz | _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)
-	tar xfO $< kubebuilder/bin/$(notdir $@) > $@ && chmod +x $@
 
 .PHONY: clean
 clean:
+	# setup-envtest makes its downloads read-only.
+	chmod -R u+w _test 2>/dev/null || true
 	rm -r _test $(OUT)
 
 .PHONY: build
@@ -53,5 +55,5 @@ $(OUT)/rendered-manifest.yaml: $(HELM_FILES) | $(OUT)
 	    --set token.existingSecretName=duckdns-token \
 	    > $@
 
-_test $(OUT) _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH):
+$(OUT):
 	mkdir -p $@
