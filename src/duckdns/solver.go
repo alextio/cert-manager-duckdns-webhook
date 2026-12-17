@@ -51,7 +51,7 @@ func (solver *Solver) Present(ch *v1alpha1.ChallengeRequest) error {
 	}
 	body, err := helpers.GetResponseBody(res)
 	if err != nil {
-		klog.Errorf("Failed to get response body for request %v", res)
+		klog.Errorf("Failed to read DuckDNS response body: %v", err)
 		return err
 	}
 	klog.Infof("Got status %v body %v when updating TXT record with %v for %v", res.Status, body, ch.Key, ch.ResolvedFQDN)
@@ -71,7 +71,7 @@ func (solver *Solver) CleanUp(ch *v1alpha1.ChallengeRequest) error {
 	}
 	body, err := helpers.GetResponseBody(res)
 	if err != nil {
-		klog.Errorf("Failed to get response body for request %v", res)
+		klog.Errorf("Failed to read DuckDNS response body: %v", err)
 		return err
 	}
 	klog.Infof("Got status %v body %v when cleaning TXT record for %v", res.Status, body, ch.ResolvedFQDN)

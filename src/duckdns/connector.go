@@ -2,8 +2,10 @@ package duckdns
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -55,6 +57,15 @@ func (c *Connector) updateTXTRecord(ctx context.Context, domain, txt string) (*h
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
+		// net/http puts the full request URL, token included, in its errors,
+		// and callers log them and cert-manager copies them to the Challenge.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			q.Set("token", "REDACTED")
+			redacted := *req.URL
+			redacted.RawQuery = q.Encode()
+			urlErr.URL = redacted.String()
+		}
 		return nil, fmt.Errorf("failed to update TXT record for domain %s: %w", domain, err)
 	}
 
