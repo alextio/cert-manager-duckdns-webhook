@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go build ./...
+      - run: go vet ./...
+      # The conformance suite in ./src needs kubebuilder test assets and a
+      # real DuckDNS domain, so it runs locally with `make test`.
+      - run: go test -race ./src/config ./src/helpers ./src/duckdns
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    # Reports known vulnerabilities without failing the build until the
+    # dependency update (#9) lands; that PR removes this line.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # govulncheck itself needs a newer Go than go.mod may name, so build it
+      # with the latest stable Go...
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+      # ...then scan with the project's Go, so standard-library findings match
+      # the toolchain the image is built with.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: "$(go env GOPATH)/bin/govulncheck ./..."
+
+  helm:
+    name: Helm chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.2
+      - name: helm lint
+        run: helm lint --strict charts/cert-manager-duckdns-webhook --set token.value=ci
+      - name: helm template (existing secret, both issuers)
+        run: |
+          helm template ci charts/cert-manager-duckdns-webhook \
+            --namespace webhooks \
+            --set token.existingSecretName=duckdns-token \
+            --set clusterIssuer.email=ci@example.com \
+            --set clusterIssuer.production.create=true \
+            --set clusterIssuer.staging.create=true \
+            > /dev/null
+      - name: helm template fails without a token
+        run: |
+          if helm template ci charts/cert-manager-duckdns-webhook > /dev/null 2>&1; then
+            echo "expected rendering to fail without token.value or token.existingSecretName"
+            exit 1
+          fi

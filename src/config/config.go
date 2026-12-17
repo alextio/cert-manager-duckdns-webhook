@@ -33,7 +33,7 @@ func LoadConfig(cfgJSON *extapi.JSON) (DuckDNSProviderConfig, error) {
 }
 
 func validateConfig(cfg *DuckDNSProviderConfig) error {
-	if cfg.APITokenSecretRef.LocalObjectReference.Name == "" {
+	if cfg.APITokenSecretRef.Name == "" {
 		return errors.New("no api token secret name provided in DuckDNS config")
 	}
 

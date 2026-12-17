@@ -31,7 +31,7 @@ func GetDomainName(DNSName string) string {
 // GetResponseBody reads at most maxResponseBodySize bytes of the body, closes
 // it, and returns it with newlines replaced by tabs.
 func GetResponseBody(res *http.Response) (string, error) {
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxResponseBodySize))
 	if err != nil {
 		klog.Errorf("Unable to get body from response")

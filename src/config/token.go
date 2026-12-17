@@ -14,7 +14,7 @@ const (
 )
 
 func GetDuckDNSToken(client kubernetes.Interface, cfg *DuckDNSProviderConfig, namespace string) (*string, error) {
-	secretName := cfg.APITokenSecretRef.LocalObjectReference.Name
+	secretName := cfg.APITokenSecretRef.Name
 
 	secret, err := client.CoreV1().Secrets(namespace).Get(context.Background(), secretName, metav1.GetOptions{})
 	if err != nil {
@@ -24,7 +24,7 @@ func GetDuckDNSToken(client kubernetes.Interface, cfg *DuckDNSProviderConfig, na
 	data, ok := secret.Data[cfg.APITokenSecretRef.Key]
 	if !ok {
 		return nil, fmt.Errorf(missingSecretKeyMsg, cfg.APITokenSecretRef.Key,
-			cfg.APITokenSecretRef.LocalObjectReference.Name, namespace)
+			cfg.APITokenSecretRef.Name, namespace)
 	}
 
 	apiKey := string(data)
