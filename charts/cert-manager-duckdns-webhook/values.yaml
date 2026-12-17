@@ -16,7 +16,8 @@ certManager:
 
 image:
   repository: csp33/cert-manager-duckdns-webhook
-  tag: latest
+  # Defaults to the chart's appVersion.
+  tag: ""
   pullPolicy: IfNotPresent
 
 nameOverride: ""
