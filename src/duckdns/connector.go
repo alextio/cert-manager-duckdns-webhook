@@ -48,10 +48,11 @@ func (c *Connector) updateTXTRecord(ctx context.Context, domain, txt string) (*h
 	q.Add("domains", domain)
 	q.Add("token", c.token)
 	q.Add("verbose", "true")
+	// Always send txt: DuckDNS treats a request without it as an IP update,
+	// so clear=true alone would clear the domain's IP address instead.
+	q.Add("txt", txt)
 	if txt == "" {
 		q.Add("clear", "true")
-	} else {
-		q.Add("txt", txt)
 	}
 	req.URL.RawQuery = q.Encode()
 
