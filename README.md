@@ -45,6 +45,36 @@ This WebHook solves the DNS01 challenge to prove ownership of DuckDNS domains.
 6. Wait for it to finish
 
 
+## Availability
+
+The chart registers the webhook as an aggregated API (an `APIService`), the
+same mechanism metrics-server uses. While no webhook pod is ready, the API
+server can't serve discovery for that API group, and that affects the whole
+cluster, not just certificates:
+
+- namespaces stay in `Terminating`, because deleting one needs the full list
+  of API types;
+- Helm and Argo CD syncs can fail with `unable to retrieve the complete list
+  of server APIs`;
+- `kubectl` prints `couldn't get resource list` warnings.
+
+Upgrades are safe: the new pod starts before the old one stops. Gaps come from
+crashes, node drains and node failures. On a cluster with more than one node,
+run two replicas so one keeps serving:
+
+```yaml
+replicaCount: 2
+```
+
+On a single-node cluster, a second replica covers crashes only. If the node
+goes down, so does the API server.
+
+If the webhook is gone for good, delete its APIService to restore discovery:
+
+```shell
+kubectl delete apiservice v1alpha1.<groupName>
+```
+
 ## Acknowledgments
 
 - Inspired by [the wonderful ebrianne's job](https://github.com/ebrianne/cert-manager-webhook-duckdns).

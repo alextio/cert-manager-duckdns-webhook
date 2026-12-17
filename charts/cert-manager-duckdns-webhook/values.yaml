@@ -10,6 +10,11 @@ groupName: acme.mycompany.com
 
 logLevel: 2
 
+# The webhook backs an APIService. While no replica is ready, API discovery
+# fails for the whole cluster (see "Availability" in the README). On clusters
+# with more than one node, 2 replicas avoid that during crashes and drains.
+replicaCount: 1
+
 certManager:
   namespace: cert-manager
   serviceAccountName: cert-manager
