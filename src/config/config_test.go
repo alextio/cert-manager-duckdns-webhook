@@ -21,7 +21,7 @@ func TestLoadConfig_ValidConfig(t *testing.T) {
 	cfg, err := LoadConfig(cfgJSON)
 
 	assert.NoError(t, err, "Expected no error for valid config")
-	assert.Equal(t, "my-secret", cfg.APITokenSecretRef.LocalObjectReference.Name, "Expected API token secret name to match")
+	assert.Equal(t, "my-secret", cfg.APITokenSecretRef.Name, "Expected API token secret name to match")
 	assert.Equal(t, "token", cfg.APITokenSecretRef.Key, "Expected API token secret key to match")
 }
 
