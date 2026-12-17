@@ -1,4 +1,4 @@
-FROM golang:1.22-alpine3.20 AS build_deps
+FROM golang:1.27.5-alpine3.24 AS build_deps
 
 RUN apk add --no-cache git
 
@@ -15,7 +15,7 @@ COPY . .
 
 RUN CGO_ENABLED=0 go build -o webhook -ldflags '-w -extldflags "-static"' ./src
 
-FROM alpine:3.20
+FROM alpine:3.24
 
 RUN apk add --no-cache ca-certificates
 
