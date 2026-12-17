@@ -12,7 +12,7 @@ type ConnectorInterface interface {
 	CleanTXTRecord(ctx context.Context, domain string) (*http.Response, error)
 }
 
-const updateURL = "https://www.duckdns.org/update"
+const defaultUpdateURL = "https://www.duckdns.org/update"
 
 type Connector struct {
 	httpClient *http.Client
@@ -24,7 +24,7 @@ func NewConnector(token string) *Connector {
 	return &Connector{
 		httpClient: &http.Client{Timeout: 10 * time.Second},
 		token:      token,
-		updateURL:  updateURL,
+		updateURL:  defaultUpdateURL,
 	}
 }
 
@@ -37,7 +37,7 @@ func (c *Connector) CleanTXTRecord(ctx context.Context, domain string) (*http.Re
 }
 
 func (c *Connector) updateTXTRecord(ctx context.Context, domain, txt string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, updateURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.updateURL, nil)
 	if err != nil {
 		return nil, err
 	}
