@@ -1,8 +1,6 @@
 module github.com/csp33/cert-manager-duckdns-webhook
 
-go 1.27.0
-
-toolchain go1.27.5
+go 1.27.5
 
 require (
 	github.com/cert-manager/cert-manager v1.21.3
