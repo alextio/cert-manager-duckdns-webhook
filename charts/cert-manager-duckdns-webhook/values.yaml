@@ -34,8 +34,12 @@ clusterIssuer:
     name: duckdns-letsencrypt-staging
 
 token:
+  # Recommended: the name of a secret you create in certManager.namespace,
+  # holding the DuckDNS token in its `token` key.
+  existingSecretName: ""
+  # For testing only: the chart creates the secret from this value. Helm keeps
+  # every value in its release secret, and your values file may live in git.
   value: ~
-  existingSecretName: "" # Secret must have the token in the `token` key
 
 service:
   type: ClusterIP

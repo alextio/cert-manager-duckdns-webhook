@@ -13,10 +13,16 @@ This WebHook solves the DNS01 challenge to prove ownership of DuckDNS domains.
    ```shell
    helm repo add csp33 https://csp33.github.io/cert-manager-duckdns-webhook
    ```
-2. Create a values.yaml file with the following content:
+2. Create a secret holding your DuckDNS token, in cert-manager's namespace:
+   ```shell
+   kubectl create secret generic duckdns-token \
+     --namespace cert-manager \
+     --from-literal=token=<your DuckDNS token>
+   ```
+3. Create a values.yaml file with the following content:
    ```yaml
     token:
-      value: <your DuckDNS token>
+      existingSecretName: duckdns-token
     clusterIssuer:
       email: <your email>
       production:
@@ -24,15 +30,19 @@ This WebHook solves the DNS01 challenge to prove ownership of DuckDNS domains.
       staging:
         create: true
    ```
-3. Install the chart:
+   > Setting `token.value: <your DuckDNS token>` instead also works, and the
+   > chart then creates the secret for you. Use it only for testing: Helm stores
+   > every value in its release secret, so the token ends up there, and in git
+   > if your values file lives there (for example, with Argo CD or Flux).
+4. Install the chart:
    ```shell
    helm install cert-manager-duckdns-webhook csp33/cert-manager-duckdns-webhook -f values.yaml
    ```
-4. Add the following annotation to the ingress you want to generate a certificate for:
+5. Add the following annotation to the ingress you want to generate a certificate for:
    ```yaml
    cert-manager.io/cluster-issuer: duckdns-letsencrypt-prod
    ```
-5. Wait for it to finish
+6. Wait for it to finish
 
 
 ## Acknowledgments
