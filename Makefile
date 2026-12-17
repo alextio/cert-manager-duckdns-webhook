@@ -10,7 +10,7 @@ OUT := $(shell pwd)/_out
 
 KUBEBUILDER_VERSION=1.28.0
 
-HELM_FILES := $(shell find chart/cert-manager-duckdns-webhook)
+HELM_FILES := $(shell find charts/cert-manager-duckdns-webhook)
 
 check-env:
 	@test $${DUCKDNS_DOMAIN?Please set environment variable DUCKDNS_DOMAIN}
@@ -19,7 +19,7 @@ check-env:
 setup-env: check-env
 	@rm -rf testdata;
 	@cp -R testdata.example testdata;
-	@sed -i "" "s/\DUCKDNS_TOKEN/${DUCKDNS_TOKEN}/g" testdata/duckdns-solver/secret.yaml;
+	@sed -i.bak "s/DUCKDNS_TOKEN/${DUCKDNS_TOKEN}/g" testdata/duckdns-solver/secret.yaml && rm testdata/duckdns-solver/secret.yaml.bak
 
 
 test: _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/etcd _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kube-apiserver _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH)/kubectl setup-env
@@ -40,17 +40,18 @@ clean:
 	rm -r _test $(OUT)
 
 .PHONY: build
-
+build:
+	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) .
 
 .PHONY: rendered-manifest.yaml
 rendered-manifest.yaml: $(OUT)/rendered-manifest.yaml
 
 $(OUT)/rendered-manifest.yaml: $(HELM_FILES) | $(OUT)
-	helm template \
-	    --name example-webhook \
-            --set image.repository=$(IMAGE_NAME) \
-            --set image.tag=$(IMAGE_TAG) \
-            deploy/example-webhook > $@
+	helm template example-webhook charts/cert-manager-duckdns-webhook \
+	    --set image.repository=$(IMAGE_NAME) \
+	    --set image.tag=$(IMAGE_TAG) \
+	    --set token.existingSecretName=duckdns-token \
+	    > $@
 
 _test $(OUT) _test/kubebuilder-$(KUBEBUILDER_VERSION)-$(OS)-$(ARCH):
 	mkdir -p $@
