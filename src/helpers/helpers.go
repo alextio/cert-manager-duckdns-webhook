@@ -10,6 +10,10 @@ import (
 
 const duckDNSSuffix = ".duckdns.org"
 
+// maxResponseBodySize caps how much of a response is read. DuckDNS replies
+// with a few short lines.
+const maxResponseBodySize = 4 << 10
+
 func GetDomainName(DNSName string) string {
 	domainName := util.UnFqdn(DNSName) // Remove trailing dot (domain.duckdns.org. -> domain.duckdns.org)
 	domainName = strings.TrimSuffix(domainName, duckDNSSuffix)
@@ -24,8 +28,11 @@ func GetDomainName(DNSName string) string {
 	}
 }
 
+// GetResponseBody reads at most maxResponseBodySize bytes of the body, closes
+// it, and returns it with newlines replaced by tabs.
 func GetResponseBody(res *http.Response) (string, error) {
-	body, err := io.ReadAll(res.Body)
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, maxResponseBodySize))
 	if err != nil {
 		klog.Errorf("Unable to get body from response")
 		return "", err
