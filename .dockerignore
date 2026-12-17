@@ -1,0 +1,7 @@
+# Only send what `go build` needs. testdata/ holds a real DuckDNS token after
+# `make test`, and none of this belongs in the build context.
+*
+!go.mod
+!go.sum
+!src/
+src/**/*_test.go
