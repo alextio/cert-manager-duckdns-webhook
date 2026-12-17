@@ -111,7 +111,6 @@ rules:
       - "{{ include "cert-manager-duckdns-webhook.secretName" . }}"
     verbs:
       - "get"
-      - "watch"
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -131,4 +130,4 @@ subjects:
   - apiGroup: ""
     kind: ServiceAccount
     name: {{ include "cert-manager-duckdns-webhook.fullname" . }}
-    namespace: {{ .Values.certManager.namespace | quote }}
+    namespace: {{ .Release.Namespace | quote }}
