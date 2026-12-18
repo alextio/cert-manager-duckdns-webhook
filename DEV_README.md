@@ -15,6 +15,22 @@ CI runs the same suite on every push to `main` (the `conformance` job in
 `.github/workflows/ci.yml`). It reads `DUCKDNS_TOKEN` (secret) and
 `DUCKDNS_DOMAIN` (variable) from the repo's `duckdns-test` environment.
 
+# Running the end-to-end test
+
+`make e2e` creates a k3d cluster, installs cert-manager and the chart, and
+sends the webhook DNS01 challenges through the Kubernetes API, the way
+cert-manager does. A fake DuckDNS (`test/e2e/fakeduckdns`) stands in for the
+real one, so it needs no domain or token and runs on pull requests, forks
+included (`.github/workflows/e2e.yml`, for changes to the code, the chart or
+the test). It covers what the conformance suite doesn't: the image, the chart,
+TLS for the APIService and RBAC.
+
+It needs Docker, [k3d](https://k3d.io), Helm, kubectl and jq. Versions are
+pinned in `test/e2e/versions.env`. `make e2e-clean` deletes the cluster.
+
+The webhook sends updates to `DUCKDNS_UPDATE_URL` instead of DuckDNS when it's
+set. Only the test sets it.
+
 # Releasing
 
 The image and the chart are released separately, image first, so the chart

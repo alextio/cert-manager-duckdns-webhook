@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"time"
 )
 
@@ -16,6 +17,10 @@ type ConnectorInterface interface {
 
 const defaultUpdateURL = "https://www.duckdns.org/update"
 
+// updateURLEnv overrides defaultUpdateURL. The end-to-end test points it at a
+// fake DuckDNS inside the cluster.
+const updateURLEnv = "DUCKDNS_UPDATE_URL"
+
 type Connector struct {
 	httpClient *http.Client
 	token      string
@@ -23,10 +28,14 @@ type Connector struct {
 }
 
 func NewConnector(token string) *Connector {
+	updateURL := defaultUpdateURL
+	if u := os.Getenv(updateURLEnv); u != "" {
+		updateURL = u
+	}
 	return &Connector{
 		httpClient: &http.Client{Timeout: 10 * time.Second},
 		token:      token,
-		updateURL:  defaultUpdateURL,
+		updateURL:  updateURL,
 	}
 }
 
