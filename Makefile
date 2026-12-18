@@ -35,6 +35,15 @@ test: setup-env
 	TEST_ASSET_KUBECTL="$$ASSETS/kubectl" \
 	$(GO) test -v ./src
 
+# End-to-end test in a local k3d cluster with a fake DuckDNS; see DEV_README.md.
+.PHONY: e2e
+e2e:
+	test/e2e/e2e.sh all
+
+.PHONY: e2e-clean
+e2e-clean:
+	test/e2e/e2e.sh delete
+
 .PHONY: clean
 clean:
 	# setup-envtest makes its downloads read-only.

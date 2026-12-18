@@ -71,3 +71,10 @@ func TestUpdateTXTRecordErrorDoesNotLeakToken(t *testing.T) {
 		})
 	}
 }
+
+func TestNewConnectorUpdateURL(t *testing.T) {
+	assert.Equal(t, defaultUpdateURL, NewConnector("t").updateURL)
+
+	t.Setenv(updateURLEnv, "http://fake-duckdns/update")
+	assert.Equal(t, "http://fake-duckdns/update", NewConnector("t").updateURL)
+}
